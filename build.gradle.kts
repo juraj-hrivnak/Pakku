@@ -6,10 +6,13 @@ plugins {
 }
 
 group = "teksturepako.pakku"
-version = "1.5.0"
+version = "1.6.0"
 
 tasks.register("printVersion") {
-    notCompatibleWithConfigurationCache(/* reason = */ "Prints version to stdout for CI")
+    "Prints version to stdout for CI".let {
+        description = it
+        notCompatibleWithConfigurationCache(it)
+    }
     doLast {
         println(version)
     }
