@@ -62,7 +62,7 @@ jobs:
             cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       - name: 📦 Build API docs using Dokka
-        run: ./gradlew :pakku-core:dokkaHtml
+        run: ./gradlew :pakku-core:dokkaGenerateHtml
 
       - name: Upload API docs
         uses: actions/upload-artifact@v7
