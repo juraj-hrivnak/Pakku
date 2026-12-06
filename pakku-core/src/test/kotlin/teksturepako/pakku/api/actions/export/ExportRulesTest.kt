@@ -5,7 +5,9 @@ import com.github.michaelbull.result.Ok
 import com.github.michaelbull.result.get
 import io.mockk.coEvery
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import teksturepako.pakku.PakkuTest
 import teksturepako.pakku.api.actions.errors.ActionError
 import teksturepako.pakku.api.actions.errors.HashMismatch
@@ -909,5 +911,82 @@ class ExportRulesTest : PakkuTest()
         // Hashes should be computed from the downloaded bytes
         assertEquals(createHash("sha512", githubPayload), modFile.hashes.sha512)
         assertEquals(createHash("sha1", githubPayload), modFile.hashes.sha1)
+    }
+
+    // -- Concurrency --
+
+    private fun manyProjects(count: Int) = (1..count).map { i ->
+        Project(
+            type = ProjectType.MOD,
+            side = ProjectSide.BOTH,
+            id = mutableMapOf(CurseForge.serialName to "$i", Modrinth.serialName to "mr$i"),
+            name = mutableMapOf(CurseForge.serialName to "Mod $i", Modrinth.serialName to "Mod $i"),
+            slug = mutableMapOf(CurseForge.serialName to "mod-$i", Modrinth.serialName to "mod-$i"),
+            files = mutableSetOf(
+                ProjectFile(
+                    type = CurseForge.serialName,
+                    fileName = "mod-$i.jar",
+                    mcVersions = mutableListOf(mcVersion),
+                    loaders = mutableListOf("fabric"),
+                    id = "${100_000 + i}",
+                    parentId = "$i",
+                ),
+                ProjectFile(
+                    type = Modrinth.serialName,
+                    fileName = "mod-$i.jar",
+                    mcVersions = mutableListOf(mcVersion),
+                    loaders = mutableListOf("fabric"),
+                    id = "mrfile$i",
+                    parentId = "mr$i",
+                    url = "https://cdn.modrinth.com/data/mr$i/versions/mrfile$i/mod-$i.jar",
+                    hashes = mutableMapOf("sha512" to "sha512-$i", "sha1" to "sha1-$i"),
+                    size = i
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `Parallel export keeps every manifest entry`() = runTest {
+        val projectCount = 2000
+
+        val lockFile = LockFile(
+            target = "multiplatform",
+            mcVersions = mutableListOf(mcVersion),
+            loaders = mutableMapOf("fabric" to fabricVersion),
+            projects = manyProjects(projectCount).toMutableList()
+        )
+
+        val configFile = ConfigFile(name = modpackName)
+        configFile.write()
+
+        val platforms = lockFile.getPlatforms().get()
+        assertNotNull(platforms)
+
+        val errors = mutableListOf<ActionError>()
+
+        withContext(Dispatchers.Default) {
+            export(
+                profiles = listOf(curseForgeProfile(), modrinthProfile()),
+                onError = { _, error -> synchronized(errors) { errors += error } },
+                onSuccess = { _, _, _ -> },
+                lockFile, configFile, platforms,
+                deps = exportDeps,
+            )
+        }
+
+        assertEquals(listOf(), errors)
+
+        val mrModel = readPathTextOrNull(
+            Path(Dirs.cacheDir.pathString, Modrinth.serialName, MrModpackModel.MANIFEST)
+        ).toMrModpackModel()
+        assertNotNull(mrModel)
+        assertEquals(projectCount, mrModel.files.size)
+
+        val cfModel = readPathTextOrNull(
+            Path(Dirs.cacheDir.pathString, CurseForge.serialName, CfModpackModel.MANIFEST)
+        ).toCfModpackModel()
+        assertNotNull(cfModel)
+        assertEquals(projectCount, cfModel.files.size)
     }
 }

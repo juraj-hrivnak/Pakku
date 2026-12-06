@@ -116,7 +116,10 @@ fun ExportingProject.addToMrModpackModel(projectFile: ProjectFile, modpackModel:
 
         // Build the manifest entry from lock hashes and/or the downloaded bytes
         projectFile.toMrFile(configFile, this.project, bytes).fold(
-            success = { modpackModel.files.add(it); warning },
+            success = { mrFile ->
+                synchronized(modpackModel.files) { modpackModel.files.add(mrFile) }
+                warning
+            },
             failure = { it }, // report to runEffects → onError → CLI
         )
     })

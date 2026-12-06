@@ -86,7 +86,7 @@ fun cfMissingProjectsRule() = ExportRule {
 fun ExportingProject.addToCfModpackModel(projectFile: ProjectFile, modpackModel: CfModpackModel) =
     ruleResult("addToCfModpackModel ${project.type} ${project.slug}", Packaging.Action {
         projectFile.toCfModData(this.project)?.let { cfModData ->
-            modpackModel.files.add(cfModData)
+            synchronized(modpackModel.files) { modpackModel.files.add(cfModData) }
         }
         null // Return no error
     })
