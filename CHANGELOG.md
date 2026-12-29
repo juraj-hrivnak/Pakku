@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Fixed CurseForge downloads for files with eight-digit IDs when exporting a server pack.
+
 ## v1.6.0
 
 ### Highlights
