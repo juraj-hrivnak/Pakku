@@ -101,19 +101,22 @@ class Diff : CliktCommand()
 
         // Handle Project change
         val didProjectsChange = allOldProjects != allNewProjects
-        val addedProjects = if (didProjectsChange)
+        val addedProjects = mutableSetOf<String>()
+        val removedProjects = mutableSetOf<String>()
+        val updatedProjects = if (didProjectsChange)
         {
-            allNewProjects.mapNotNull { it.name.values.firstOrNull() }.toSet() - allOldProjects.mapNotNull { it.name.values.firstOrNull() }.toSet()
-        }
-        else emptySet()
+            val unmatched = allOldProjects.toMutableList()
+            val matches = allNewProjects.mapNotNull { newProject ->
+                val index = unmatched.indexOfFirst { it.isAlmostTheSameAs(newProject) }
+                if (index >= 0) return@mapNotNull unmatched.removeAt(index) to newProject
 
-        val removedProjects = if (didProjectsChange)
-        {
-            allOldProjects.mapNotNull { it.name.values.firstOrNull() }.toSet() - allNewProjects.mapNotNull { it.name.values.firstOrNull() }.toSet()
+                newProject.name.values.firstOrNull()?.let { addedProjects.add(it) }
+                null
+            }
+            unmatched.mapNotNullTo(removedProjects) { it.name.values.firstOrNull() }
+            getUpdatedProjects(matches)
         }
-        else emptySet()
-
-        val updatedProjects = if (didProjectsChange) getUpdatedProjects(allOldProjects, allNewProjects) else emptyList()
+        else emptyList()
 
         printDiffChangesToTerminal(addedMCVersions, removedMCVersions)
         printDiffChangesToTerminal(addedModLoaders, removedModLoaders, updatedModLoaders)
@@ -166,16 +169,13 @@ class Diff : CliktCommand()
         return updatedModLoaders.map { loader -> loader.first.replaceFirstChar { it.uppercase() } }
     }
 
-    private fun getUpdatedProjects(allOldProjects: List<Project>, allNewProjects: List<Project>): MutableList<String>
+    private fun getUpdatedProjects(matches: List<Pair<Project, Project>>): MutableList<String>
     {
         val updatedProjects = mutableListOf<String>()
         val verboseUpdatedFiles = mutableMapOf<String, String>()
 
-        for (newProject in allNewProjects)
+        for ((oldProject, newProject) in matches)
         {
-            /** We only care about projects, which previously also existed **/
-            val oldProject = allOldProjects.find { it.isAlmostTheSameAs(newProject) } ?: continue
-
             if (oldProject.files == newProject.files) continue
 
             /** On multi-loader modpacks, the mod might have been added for another loader, causing the

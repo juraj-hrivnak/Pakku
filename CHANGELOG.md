@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Fixed `pakku diff` listing a renamed mod as both added and removed when it was updated.
+
 ## v1.6.0
 
 ### Highlights
