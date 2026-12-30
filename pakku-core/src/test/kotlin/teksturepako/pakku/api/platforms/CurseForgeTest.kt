@@ -11,6 +11,16 @@ import kotlin.test.Test
 class CurseForgeTest : PakkuTest()
 {
     @Test
+    fun `fallback URL splits the last three digits of the file ID`()
+    {
+        val base = "https://edge.forgecdn.net/files"
+        assert(CurseForge.fetchAlternativeDownloadUrl("10598462", "mod.jar") == "$base/10598/462/mod.jar")
+        assert(CurseForge.fetchAlternativeDownloadUrl("10640030", "mod.jar") == "$base/10640/30/mod.jar")
+        assert(CurseForge.fetchAlternativeDownloadUrl("1234000", "mod.jar") == "$base/1234/0/mod.jar")
+        assert(CurseForge.fetchAlternativeDownloadUrl("1234567", "mod.jar") == "$base/1234/567/mod.jar")
+    }
+
+    @Test
     fun sortByLoaders_WithValidLoaders_ShouldCompareCorrectly() {
         val files = listOf(
             mockk<CfModModel.File> {

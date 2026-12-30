@@ -39,6 +39,9 @@ Example output:
 
 <img src="screenshot_export.png" alt="export image"/>
 
+When CurseForge omits a download URL, Pakku builds one from the file ID and file name.
+For example, file ID `10640030` maps to the path `files/10640/30/` on the CurseForge CDN.
+
 ## Export Without Server Content
 
 > Added in version **1.4.0**

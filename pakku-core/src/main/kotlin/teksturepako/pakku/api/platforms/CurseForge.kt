@@ -404,6 +404,9 @@ object CurseForge : Platform(
             this.url = fetchAlternativeDownloadUrl(this.id, this.fileName)
         }
 
-    fun fetchAlternativeDownloadUrl(fileId: String, fileName: String): String =
-        decode("https://edge.forgecdn.net/files/${fileId.substring(0, 4)}/${fileId.substring(4)}/$fileName")
+    fun fetchAlternativeDownloadUrl(fileId: String, fileName: String): String
+    {
+        val id = fileId.toLong()
+        return decode("https://edge.forgecdn.net/files/${id / 1000}/${id % 1000}/$fileName")
+    }
 }
