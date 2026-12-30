@@ -111,6 +111,8 @@ To diff version of your modpack, run the [`pakku diff`](pakku-diff.md) command:
 
 <include from="pakku-diff.md" element-id="snippet-cmd"/>
 
+If a mod keeps its platform ID but changes its display name and file, the diff lists it once under Updated using its new name.
+
 Example:
 
 ```Bash

@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- Fixed `pakku diff` listing a renamed mod as both added and removed when it was updated.
 - Fixed CurseForge downloads for files with eight-digit IDs when exporting a server pack.
 
 ## v1.6.0
